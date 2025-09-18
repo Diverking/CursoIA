@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cómo funcionan los LLM por dentro</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            overflow: hidden;
+        }
+        
+        .presentation-container {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .slide {
+            flex: 1;
+            display: none;
+            padding: 40px;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            animation: fadeIn 0.6s ease-in-out;
+        }
+        
+        .slide.active {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .slide h1 {
+            font-size: 3em;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .slide h2 {
+            font-size: 2.5em;
+            margin-bottom: 25px;
+            color: #FFD700;
+        }
+        
+        .slide h3 {
+            font-size: 2em;
+            margin-bottom: 20px;
+            color: #87CEEB;
+        }
+        
+        .slide p, .slide li {
+            font-size: 1.4em;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            max-width: 900px;
+        }
+        
+        .slide ul {
+            text-align: left;
+            margin: 0 auto;
+        }
+        
+        .navigation {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+        }
+        
+        .nav-btn {
+            padding: 12px 20px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+        
+        .nav-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-2px);
+        }
+        
+        .slide-counter {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.3);
+            padding: 10px 15px;
+            border-radius: 15px;
+            font-size: 14px;
+        }
+        
+        .analogy-box {
+            background: rgba(255,255,255,0.1);
+            padding: 25px;
+            border-radius: 15px;
+            margin: 20px 0;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .timeline {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 800px;
+            margin: 20px auto;
+        }
+        
+        .timeline-item {
+            text-align: center;
+            flex: 1;
+            position: relative;
+        }
+        
+        .timeline-item::after {
+            content: '→';
+            position: absolute;
+            right: -20px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 24px;
+        }
+        
+        .timeline-item:last-child::after {
+            display: none;
+        }
+        
+        .word-game {
+            background: rgba(0,0,0,0.3);
+            padding: 30px;
+            border-radius: 20px;
+            margin: 20px 0;
+            max-width: 600px;
+        }
+        
+        .word-input {
+            padding: 10px;
+            font-size: 18px;
+            border: none;
+            border-radius: 10px;
+            margin: 10px;
+            min-width: 200px;
+        }
+        
+        .check-btn {
+            padding: 10px 20px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .embedding-visual {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            max-width: 600px;
+            margin: 20px auto;
+        }
+        
+        .word-box {
+            background: rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .word-box:hover {
+            background: rgba(255,255,255,0.3);
+            transform: scale(1.05);
+        }
+        
+        .transformer-diagram {
+            max-width: 700px;
+            margin: 20px auto;
+            text-align: center;
+        }
+        
+        .attention-box {
+            background: rgba(255, 215, 0, 0.2);
+            border: 2px solid #FFD700;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 10px;
+            display: inline-block;
+        }
+        
+        .limitation-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            max-width: 800px;
+            margin: 20px auto;
+        }
+        
+        .limitation-card {
+            background: rgba(255,255,255,0.1);
+            padding: 20px;
+            border-radius: 15px;
+            border-left: 4px solid #FF6B6B;
+        }
+    </style>
+</head>
+<body>
+    <div class="presentation-container">
+        <!-- Slide 1: Título -->
+        <div class="slide active">
+            <h1>🧠 Cómo funcionan los LLM por dentro</h1>
+            <p style="font-size: 1.8em; margin-top: 30px; color: #FFD700;">De la magia a la comprensión</p>
+            <p style="font-size: 1.2em; margin-top: 20px;">IA para docentes: creación de materiales didácticos con modelos de lenguaje</p>
+        </div>
+        
+        <!-- Slide 2: Contexto histórico -->
+        <div class="slide">
+            <h2>📚 Cómo hemos llegado hasta aquí</h2>
+            <div class="timeline">
+                <div class="timeline-item">
+                    <h3>Reglas</h3>
+                    <p>Gramáticas formales<br>Sistemas expertos</p>
+                </div>
+                <div class="timeline-item">
+                    <h3>Estadísticas</h3>
+                    <p>N-gramas<br>Modelos probabilísticos</p>
+                </div>
+                <div class="timeline-item">
+                    <h3>Redes Neuronales</h3>
+                    <p>Aprendizaje profundo<br>Transformers (2017)</p>
+                </div>
+                <div class="timeline-item">
+                    <h3>LLMs</h3>
+                    <p>GPT, BERT<br>ChatGPT (2022)</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 3: El secreto fundamental -->
+        <div class="slide">
+            <h2>🔮 El "secreto" de los LLMs</h2>
+            <div class="analogy-box">
+                <h3>Son predictores de la siguiente palabra</h3>
+                <p style="font-size: 1.8em; margin: 20px 0;">
+                    "El gato subió al ____"
+                </p>
+                <p>No "entienden" como nosotros, pero predicen increíblemente bien basándose en patrones de texto masivos</p>
+            </div>
+        </div>
+        
+        <!-- Slide 4: Fundamentos históricos de embeddings -->
+        <div class="slide">
+            <h2>📚 Fundamentos históricos: La idea detrás de los embeddings</h2>
+            <div class="analogy-box">
+                <h3>🧠 Wittgenstein (1953):</h3>
+                <p style="font-size: 1.3em; font-style: italic;">"El significado de una palabra es su uso en el lenguaje"</p>
+            </div>
+            <div class="analogy-box" style="margin-top: 20px;">
+                <h3>👨‍🔬 Firth (1957):</h3>
+                <p style="font-size: 1.3em; font-style: italic;">"You shall know a word by the company it keeps"</p>
+                <p style="font-size: 1.1em;">(Conocerás una palabra por la compañía que tiene)</p>
+            </div>
+            <div style="margin-top: 25px;">
+                <h3>🎯 La idea clave: <span style="color: #FFD700;">Semántica Distribucional</span></h3>
+                <p style="font-size: 1.2em;">Las palabras que aparecen en contextos similares tienen significados similares</p>
+            </div>
+        </div>
+
+        <!-- Slide 5: Word Embeddings intro -->
+        <div class="slide">
+            <h2>🗺️ Word Embeddings: De la teoría a la computación</h2>
+            <div class="analogy-box">
+                <h3>Analogía: GPS para palabras</h3>
+                <p>Imagina que cada palabra tiene coordenadas GPS en un "mapa de significado"</p>
+                <p>Palabras similares están cerca geográficamente</p>
+            </div>
+            <div class="embedding-visual">
+                <div class="word-box">Rey<br><small>👑 Poder</small></div>
+                <div class="word-box">Reina<br><small>👸 Poder</small></div>
+                <div class="word-box">Hombre<br><small>👨 Género</small></div>
+                <div class="word-box">Mujer<br><small>👩 Género</small></div>
+            </div>
+            <div style="margin-top: 20px;">
+                <h3>🔍 Semántica distribucional en acción:</h3>
+                <p>"perro" y "gato" aparecen cerca de "mascota", "casa", "alimentar"</p>
+            </div>
+        </div>
+
+        <!-- Slide 6: Representación vectorial -->
+        <div class="slide">
+            <h2>🔢 Vectores: La representación matemática</h2>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+                <div class="analogy-box">
+                    <h3>Cada palabra = Vector numérico</h3>
+                    <div style="font-size: 1.4em; margin: 15px 0;">
+                        "perro" = [0.2, -0.4, 0.7, 0.1, ...]
+                    </div>
+                    <div style="font-size: 1.4em; margin: 15px 0;">
+                        "gato" = [0.3, -0.3, 0.8, 0.0, ...]
+                    </div>
+                    <p>Típicamente: 50-300 dimensiones</p>
+                </div>
+                <div class="analogy-box">
+                    <h3>¿Qué representa cada número?</h3>
+                    <ul style="font-size: 1.1em; text-align: left;">
+                        <li>Dimensión 1: ¿Es animado?</li>
+                        <li>Dimensión 2: ¿Es abstracto?</li>
+                        <li>Dimensión 3: ¿Es positivo?</li>
+                        <li>Dimensión 4: ¿Es grande?</li>
+                        <li>... y muchas más</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 7: Visualización multidimensional -->
+        <div class="slide">
+            <h2>🌌 Multidimensionalidad: El desafío de la visualización</h2>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div class="analogy-box">
+                    <h3>2D: Podemos verlo</h3>
+                    <div style="background: rgba(0,0,0,0.2); padding: 20px; border-radius: 10px; position: relative; height: 200px;">
+                        <div style="position: absolute; top: 30px; left: 50px; width: 8px; height: 8px; background: #FF6B6B; border-radius: 50%;"></div>
+                        <div style="position: absolute; top: 35px; left: 55px; width: 8px; height: 8px; background: #4ECDC4; border-radius: 50%;"></div>
+                        <div style="position: absolute; bottom: 40px; right: 60px; width: 8px; height: 8px; background: #45B7D1; border-radius: 50%;"></div>
+                        <div style="position: absolute; bottom: 45px; right: 65px; width: 8px; height: 8px; background: #96CEB4; border-radius: 50%;"></div>
+                        <small>perro, gato (cerca)</small><br>
+                        <small>coche, avión (lejos)</small>
+                    </div>
+                </div>
+                <div class="analogy-box">
+                    <h3>300D: Solo podemos imaginar</h3>
+                    <div style="text-align: center; margin: 20px 0;">
+                        <div style="font-size: 2em;">🤯</div>
+                        <p>Espacio de 300 dimensiones</p>
+                        <p>Relaciones mucho más ricas</p>
+                        <p>Captura sutilezas semánticas increíbles</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 8: Evolución de los embeddings -->
+        <div class="slide">
+            <h2>⏳ Evolución histórica de los embeddings</h2>
+            <div class="timeline" style="display: flex; flex-direction: column; gap: 15px;">
+                <div class="analogy-box" style="background: rgba(255, 99, 132, 0.2);">
+                    <strong>2003 - Word2Vec precursores:</strong> Primeros modelos neuronales para palabras
+                </div>
+                <div class="analogy-box" style="background: rgba(54, 162, 235, 0.2);">
+                    <strong>2013 - Word2Vec:</strong> Mikolov et al. - Skip-gram y CBOW
+                </div>
+                <div class="analogy-box" style="background: rgba(255, 206, 86, 0.2);">
+                    <strong>2014 - GloVe:</strong> Stanford - Combina estadísticas globales y locales
+                </div>
+                <div class="analogy-box" style="background: rgba(75, 192, 192, 0.2);">
+                    <strong>2017 - FastText:</strong> Facebook - Maneja palabras desconocidas
+                </div>
+                <div class="analogy-box" style="background: rgba(153, 102, 255, 0.2);">
+                    <strong>2018+ - Contextuales:</strong> ELMo, BERT - Una palabra, múltiples embeddings
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 9: Ejemplos de embeddings famosos -->
+        <div class="slide">
+            <h2>🏆 Embeddings famosos: Características distintivas</h2>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px;">
+                <div class="analogy-box" style="background: rgba(255, 193, 7, 0.2);">
+                    <h3>🌟 GloVe (Stanford, 2014)</h3>
+                    <p><strong>Global Vectors</strong></p>
+                    <ul style="font-size: 1.1em; text-align: left; margin: 10px 0;">
+                        <li>Combina estadísticas globales</li>
+                        <li>Muy bueno para analogías</li>
+                        <li>Rey - Hombre + Mujer = Reina</li>
+                    </ul>
+                </div>
+                <div class="analogy-box" style="background: rgba(63, 81, 181, 0.2);">
+                    <h3>⚡ FastText (Facebook, 2017)</h3>
+                    <p><strong>Subword Information</strong></p>
+                    <ul style="font-size: 1.1em; text-align: left; margin: 10px 0;">
+                        <li>Divide palabras en partes</li>
+                        <li>Maneja palabras nuevas</li>
+                        <li>"corriendo" ← "corr" + "ien" + "do"</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="analogy-box" style="margin-top: 20px;">
+                <h3>🔄 Word2Vec vs Embeddings Contextuales</h3>
+                <p><strong>Word2Vec:</strong> "banco" = siempre el mismo vector</p>
+                <p><strong>BERT/Transformers:</strong> "banco" = vector diferente según contexto</p>
+            </div>
+        </div>
+
+        <!-- Slide 10: Espacios vectoriales y analogías -->
+        <div class="slide">
+            <h2>🌌 Espacios vectoriales: El mapa multidimensional</h2>
+            <div class="analogy-box">
+                <h3>Como un mapa 300D donde cada región tiene significado:</h3>
+                <ul style="font-size: 1.2em; text-align: left; margin: 20px 0;">
+                    <li><strong>Región "Animales":</strong> perro, gato, león, tigre...</li>
+                    <li><strong>Región "Colores":</strong> rojo, azul, verde, amarillo...</li>
+                    <li><strong>Región "Emociones":</strong> feliz, triste, enojado...</li>
+                    <li><strong>Región "Realeza":</strong> rey, reina, príncipe, princesa...</li>
+                </ul>
+            </div>
+            <div style="margin-top: 25px;">
+                <h3>🎯 La famosa analogía vectorial:</h3>
+                <div style="font-size: 1.6em; margin: 20px 0; color: #FFD700;">
+                    Rey - Hombre + Mujer ≈ Reina
+                </div>
+                <p>¡Las relaciones semánticas se convierten en operaciones matemáticas!</p>
+            </div>
+        </div>
+
+        <!-- Slide 11: Transformer intro -->
+        <div class="slide">
+            <h2>🔍 Transformer: Una revolución en 2017</h2>
+            <div class="analogy-box">
+                <h3>Imagina la diferencia entre:</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+                    <div>
+                        <h4>📚 Lector tradicional (RNN)</h4>
+                        <p>Lee palabra por palabra, de izquierda a derecha. Se olvida del principio.</p>
+                    </div>
+                    <div>
+                        <h4>🧠 Transformer</h4>
+                        <p>Ve TODA la frase de una vez. Cada palabra "habla" con todas las demás simultáneamente.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 12: La analogía del aula -->
+        <div class="slide">
+            <h2>🏫 Analogía: El aula perfecta</h2>
+            <div class="analogy-box">
+                <h3>Imagina un aula donde:</h3>
+                <ul style="font-size: 1.3em; text-align: left; margin: 20px auto;">
+                    <li><strong>Cada estudiante</strong> = una palabra</li>
+                    <li><strong>Cada estudiante puede hablar</strong> con todos los demás al mismo tiempo</li>
+                    <li><strong>Deciden automáticamente</strong> a quién escuchar más</li>
+                    <li><strong>Nadie se queda atrás</strong> - toda la información fluye</li>
+                </ul>
+            </div>
+            <p style="margin-top: 25px; font-size: 1.4em;">🎯 Esto es "atención": cada palabra decide qué otras palabras son relevantes</p>
+        </div>
+
+        <!-- Slide 13: Atención paso a paso -->
+        <div class="slide">
+            <h2>👁️ Mecanismo de atención: Paso a paso</h2>
+            <div style="font-size: 1.4em; margin-bottom: 20px;">
+                <strong>Frase:</strong> "Juan se sentó en el banco del parque a esperar"
+            </div>
+            
+            <div class="analogy-box">
+                <h3>Paso 1: Cada palabra hace 3 preguntas</h3>
+                <ul style="font-size: 1.2em; text-align: left;">
+                    <li><strong>Query:</strong> "¿Qué información necesito?"</li>
+                    <li><strong>Key:</strong> "¿Qué información tengo para ofrecer?"</li>
+                    <li><strong>Value:</strong> "¿Cuál es esa información exactamente?"</li>
+                </ul>
+            </div>
+            
+            <div style="margin-top: 20px;">
+                <div class="attention-box">
+                    <strong>"banco"</strong> pregunta: necesito contexto<br>
+                    <strong>"sentó"</strong> + <strong>"parque"</strong> responden: acción de sentarse + lugar público<br>
+                    <strong>Resultado:</strong> banco = asiento, no institución financiera
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 14: Multi-head attention -->
+        <div class="slide">
+            <h2>👥 Multi-Head Attention: Múltiples perspectivas</h2>
+            <div class="analogy-box">
+                <h3>Como tener varios expertos analizando la misma frase:</h3>
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-top: 20px;">
+                    <div class="attention-box" style="background: rgba(255, 99, 132, 0.2); border-color: #FF6384;">
+                        <strong>Experto 1: Sintaxis</strong><br>
+                        "Juan" es sujeto, "se sentó" es verbo
+                    </div>
+                    <div class="attention-box" style="background: rgba(54, 162, 235, 0.2); border-color: #36A2EB;">
+                        <strong>Experto 2: Semántica</strong><br>
+                        "sentó" + "banco" = mueble para sentarse
+                    </div>
+                    <div class="attention-box" style="background: rgba(255, 206, 86, 0.2); border-color: #FFCE56;">
+                        <strong>Experto 3: Contexto</strong><br>
+                        "parque" sugiere espacio público
+                    </div>
+                    <div class="attention-box" style="background: rgba(75, 192, 192, 0.2); border-color: #4BC0C0;">
+                        <strong>Experto 4: Relaciones</strong><br>
+                        "del parque" modifica a "banco"
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 15: Ejemplo visual de atención -->
+        <div class="slide">
+            <h2>🎨 Visualización de la atención</h2>
+            <div style="font-size: 1.3em; margin-bottom: 30px;">
+                "María estudió medicina porque su padre era médico"
+            </div>
+            
+            <div class="analogy-box">
+                <h3>¿A qué presta atención "su"?</h3>
+                <div style="display: flex; justify-content: space-around; margin: 20px 0;">
+                    <div style="text-align: center;">
+                        <div style="font-size: 2em;">María</div>
+                        <div style="width: 60px; height: 10px; background: #4CAF50; border-radius: 5px; margin: 10px auto;"></div>
+                        <div>90% atención</div>
+                    </div>
+                    <div style="text-align: center;">
+                        <div style="font-size: 2em;">padre</div>
+                        <div style="width: 20px; height: 10px; background: #FF9800; border-radius: 5px; margin: 10px auto;"></div>
+                        <div>10% atención</div>
+                    </div>
+                </div>
+                <p style="margin-top: 20px;">¡El modelo entiende que "su" se refiere a María!</p>
+            </div>
+        </div>
+
+        <!-- Slide 16: Feed Forward Networks -->
+        <div class="slide">
+            <h2>🧮 Feed Forward: El procesador individual</h2>
+            <div class="analogy-box">
+                <h3>Después de "escuchar" a todos, cada palabra procesa:</h3>
+                <div style="text-align: center; margin: 25px 0;">
+                    <div class="attention-box">
+                        Información recibida de otros
+                        <div style="margin: 10px;">↓</div>
+                        Red neuronal (2 capas)
+                        <div style="margin: 10px;">↓</div>
+                        Nueva representación enriquecida
+                    </div>
+                </div>
+                <p style="font-size: 1.2em;">Es como reflexionar sobre lo que acabas de escuchar</p>
+            </div>
+        </div>
+
+        <!-- Slide 17: Arquitectura completa simplificada -->
+        <div class="slide">
+            <h2>🏗️ Transformer completo: La fábrica de comprensión</h2>
+            <div style="display: flex; justify-content: center; align-items: center;">
+                <div style="text-align: center; max-width: 600px;">
+                    <div class="attention-box" style="margin: 15px; background: rgba(255, 99, 132, 0.2);">
+                        📥 <strong>Entrada:</strong> Embeddings de palabras
+                    </div>
+                    <div style="font-size: 1.5em; margin: 10px;">⬇️</div>
+                    
+                    <div style="border: 3px dashed #FFD700; padding: 20px; border-radius: 15px; margin: 15px;">
+                        <strong>Bloque Transformer (se repite N veces)</strong>
+                        <div class="attention-box" style="margin: 10px; background: rgba(54, 162, 235, 0.2);">
+                            🤝 Multi-Head Attention<br><small>"Cada palabra habla con todas"</small>
+                        </div>
+                        <div class="attention-box" style="margin: 10px; background: rgba(255, 206, 86, 0.2);">
+                            🧮 Feed Forward<br><small>"Cada palabra procesa individualmente"</small>
+                        </div>
+                    </div>
+                    
+                    <div style="font-size: 1.5em; margin: 10px;">⬇️</div>
+                    <div class="attention-box" style="margin: 15px; background: rgba(75, 192, 192, 0.2);">
+                        📤 <strong>Salida:</strong> Predicción de siguiente palabra
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 18: ¿Por qué funciona tan bien? -->
+        <div class="slide">
+            <h2>💫 ¿Por qué funciona tan bien el Transformer?</h2>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 20px;">
+                <div class="analogy-box" style="background: rgba(76, 175, 80, 0.2);">
+                    <h3>✅ Ventajas</h3>
+                    <ul style="font-size: 1.2em; text-align: left;">
+                        <li><strong>Paralelización:</strong> Procesa toda la frase a la vez</li>
+                        <li><strong>Memoria infinita:</strong> No olvida el principio</li>
+                        <li><strong>Contexto rico:</strong> Cada palabra "conoce" a todas</li>
+                        <li><strong>Escalabilidad:</strong> Más datos = mejor rendimiento</li>
+                    </ul>
+                </div>
+                <div class="analogy-box" style="background: rgba(255, 152, 0, 0.2);">
+                    <h3>🔍 Qué aprende</h3>
+                    <ul style="font-size: 1.2em; text-align: left;">
+                        <li><strong>Sintaxis:</strong> Estructura gramatical</li>
+                        <li><strong>Semántica:</strong> Significados y relaciones</li>
+                        <li><strong>Pragmática:</strong> Uso contextual</li>
+                        <li><strong>Conocimiento:</strong> Hechos del mundo</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 19: Entrenamiento -->
+        <div class="slide">
+            <h2>📚 Entrenamiento: Aprendiendo de internet</h2>
+            <div class="analogy-box">
+                <h3>Como estudiar para un examen gigante</h3>
+                <ul style="font-size: 1.3em;">
+                    <li>Lee billones de páginas web, libros, artículos</li>
+                    <li>Practica predecir palabras millones de veces</li>
+                    <li>Ajusta sus "intuiciones" cuando se equivoca</li>
+                    <li>Desarrolla "sentido común" estadístico</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Slide 20: ¿Qué son los parámetros? -->
+        <div class="slide">
+            <h2>⚙️ Los parámetros: El "cerebro" del modelo</h2>
+            <div class="analogy-box">
+                <h3>Analogía: Como las conexiones neuronales</h3>
+                <p style="font-size: 1.3em;">Cada parámetro = una "perilla" que el modelo puede ajustar</p>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0;">
+                    <div>
+                        <h4>🧠 En el cerebro humano:</h4>
+                        <ul style="font-size: 1.1em; text-align: left;">
+                            <li>~86 mil millones de neuronas</li>
+                            <li>~100 billones de sinapsis</li>
+                            <li>Cada sinapsis tiene "fuerza"</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4>🤖 En un LLM:</h4>
+                        <ul style="font-size: 1.1em; text-align: left;">
+                            <li>Millones/billones de parámetros</li>
+                            <li>Cada uno es un número decimal</li>
+                            <li>Controlan cómo fluye la información</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 21: Escala de parámetros -->
+        <div class="slide">
+            <h2>📊 La escala: De millones a billones</h2>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+                <div class="analogy-box" style="background: rgba(76, 175, 80, 0.2);">
+                    <h3>🐣 Modelos pequeños</h3>
+                    <p><strong>GPT-2 pequeño:</strong> 117M parámetros</p>
+                    <p><strong>BERT base:</strong> 110M parámetros</p>
+                    <p>Como una biblioteca local</p>
+                </div>
+                <div class="analogy-box" style="background: rgba(255, 152, 0, 0.2);">
+                    <h3>🦅 Modelos medianos</h3>
+                    <p><strong>GPT-2 grande:</strong> 1.5B parámetros</p>
+                    <p><strong>T5:</strong> 11B parámetros</p>
+                    <p>Como una biblioteca universitaria</p>
+                </div>
+                <div class="analogy-box" style="background: rgba(233, 30, 99, 0.2);">
+                    <h3>🦋 Modelos gigantes</h3>
+                    <p><strong>GPT-3:</strong> 175B parámetros</p>
+                    <p><strong>GPT-4:</strong> ~1.7T parámetros</p>
+                    <p>Como toda la Biblioteca del Congreso</p>
+                </div>
+                <div class="analogy-box" style="background: rgba(156, 39, 176, 0.2);">
+                    <h3>🐲 Modelos colosales</h3>
+                    <p><strong>Claude 3:</strong> Estimado >500B</p>
+                    <p><strong>Gemini Ultra:</strong> Estimado >1T</p>
+                    <p>Como todo el conocimiento humano</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 22: ¿Por qué más es mejor? -->
+        <div class="slide">
+            <h2>🚀 ¿Por qué más parámetros = mejor rendimiento?</h2>
+            <div class="analogy-box">
+                <h3>Analogía: El músico experto vs. el principiante</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin: 20px 0;">
+                    <div>
+                        <h4>🎼 Modelo pequeño:</h4>
+                        <ul style="font-size: 1.1em; text-align: left;">
+                            <li>Como un pianista principiante</li>
+                            <li>Conoce pocas melodías</li>
+                            <li>Patrones simples y básicos</li>
+                            <li>Se confunde con complejidad</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4>🎹 Modelo grande:</h4>
+                        <ul style="font-size: 1.1em; text-align: left;">
+                            <li>Como un concertista maestro</li>
+                            <li>Conoce miles de piezas</li>
+                            <li>Patrones sutiles y complejos</li>
+                            <li>Improvisa con elegancia</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 23: Capacidades emergentes -->
+        <div class="slide">
+            <h2>✨ Capacidades emergentes: La magia de la escala</h2>
+            <div class="analogy-box">
+                <h3>Fenómenos que "aparecen" con más parámetros:</h3>
+                <div style="margin: 20px 0;">
+                    <div class="attention-box" style="background: rgba(76, 175, 80, 0.2); margin: 10px;">
+                        <strong>~1B parámetros:</strong> Gramática coherente
+                    </div>
+                    <div class="attention-box" style="background: rgba(255, 152, 0, 0.2); margin: 10px;">
+                        <strong>~10B parámetros:</strong> Razonamiento básico
+                    </div>
+                    <div class="attention-box" style="background: rgba(233, 30, 99, 0.2); margin: 10px;">
+                        <strong>~100B parámetros:</strong> Few-shot learning, creatividad
+                    </div>
+                    <div class="attention-box" style="background: rgba(156, 39, 176, 0.2); margin: 10px;">
+                        <strong>~1T parámetros:</strong> Razonamiento complejo, multimodal
+                    </div>
+                </div>
+            </div>
+            <p style="margin-top: 20px; font-size: 1.2em;">¡Como si el modelo "despertara" nuevas habilidades!</p>
+        </div>
+
+        <!-- Slide 24: El problema del tamaño -->
+        <div class="slide">
+            <h2>⚠️ El problema: Modelos gigantes = Problemas gigantes</h2>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+                <div class="limitation-card">
+                    <h3>💰 Costo computacional</h3>
+                    <p>GPT-4: Millones de dólares en entrenamiento</p>
+                    <p>Cada consulta cuesta centavos</p>
+                </div>
+                <div class="limitation-card">
+                    <h3>⚡ Consumo energético</h3>
+                    <p>Como una pequeña ciudad</p>
+                    <p>Impacto ambiental significativo</p>
+                </div>
+                <div class="limitation-card">
+                    <h3>🐌 Velocidad</h3>
+                    <p>Modelos grandes son lentos</p>
+                    <p>Necesitan hardware especializado</p>
+                </div>
+                <div class="limitation-card">
+                    <h3>💾 Almacenamiento</h3>
+                    <p>GPT-4: ~700GB de parámetros</p>
+                    <p>Imposible en dispositivos móviles</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 25: Técnicas de reducción -->
+        <div class="slide">
+            <h2>✂️ Técnicas de reducción: Haciendo modelos más eficientes</h2>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+                <div class="analogy-box" style="background: rgba(76, 175, 80, 0.2);">
+                    <h3>🌳 Pruning (Poda)</h3>
+                    <p><strong>Analogía:</strong> Podar un árbol</p>
+                    <ul style="font-size: 1.1em; text-align: left;">
+                        <li>Elimina conexiones "débiles"</li>
+                        <li>Mantiene el rendimiento</li>
+                        <li>Reduce hasta 90% del tamaño</li>
+                    </ul>
+                </div>
+                <div class="analogy-box" style="background: rgba(255, 152, 0, 0.2);">
+                    <h3>👨‍🏫 Distillation (Destilación)</h3>
+                    <p><strong>Analogía:</strong> Maestro → Estudiante</p>
+                    <ul style="font-size: 1.1em; text-align: left;">
+                        <li>Modelo grande enseña a uno pequeño</li>
+                        <li>Transfiere "conocimiento"</li>
+                        <li>DistilBERT: 97% rendimiento, 60% tamaño</li>
+                    </ul>
+                </div>
+                <div class="analogy-box" style="background: rgba(233, 30, 99, 0.2);">
+                    <h3>🗜️ Quantization (Cuantización)</h3>
+                    <p><strong>Analogía:</strong> Comprimir fotos</p>
+                    <ul style="font-size: 1.1em; text-align: left;">
+                        <li>Reduce precisión numérica</li>
+                        <li>32 bits → 16 bits → 8 bits</li>
+                        <li>Mucho más rápido y pequeño</li>
+                    </ul>
+                </div>
+                <div class="analogy-box" style="background: rgba(156, 39, 176, 0.2);">
+                    <h3>🏃‍♂️ Early Exit</h3>
+                    <p><strong>Analogía:</strong> Parar cuando sepas la respuesta</p>
+                    <ul style="font-size: 1.1em; text-align: left;">
+                        <li>Preguntas fáciles → pocas capas</li>
+                        <li>Preguntas difíciles → todas las capas</li>
+                        <li>Eficiencia adaptativa</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 26: Ejercicio interactivo -->
+        <div class="slide">
+            <h2>🎮 ¡Tu turno! Piensa como un LLM</h2>
+            <div class="word-game">
+                <h3>Predice la siguiente palabra:</h3>
+                <p style="font-size: 1.8em; margin: 20px 0;">
+                    "Los estudiantes entregaron sus trabajos antes de la fecha ____"
+                </p>
+                <input type="text" class="word-input" placeholder="¿Qué palabra sigue?" id="wordGuess">
+                <button class="check-btn" onclick="checkGuess()">Comprobar</button>
+                <p id="result" style="margin-top: 15px; font-weight: bold;"></p>
+            </div>
+        </div>
+
+        <!-- Slide 27: Limitaciones inherentes -->
+        <div class="slide">
+            <h2>⚠️ Limitaciones inherentes</h2>
+            <div class="limitation-grid">
+                <div class="limitation-card">
+                    <h3>🎭 Alucinaciones</h3>
+                    <p>Inventa información que "suena" correcta pero es falsa</p>
+                </div>
+                <div class="limitation-card">
+                    <h3>📊 Problemas matemáticos</h3>
+                    <p>No calcula, predice patrones numéricos</p>
+                </div>
+                <div class="limitation-card">
+                    <h3>📅 Conocimiento limitado</h3>
+                    <p>Solo sabe hasta su fecha de entrenamiento</p>
+                </div>
+                <div class="limitation-card">
+                    <h3>🎯 Sesgos de datos</h3>
+                    <p>Refleja sesgos de internet y textos de entrenamiento</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 28: Sesgos en datos -->
+        <div class="slide">
+            <h2>⚖️ Sesgos en los datos de entrenamiento</h2>
+            <div class="analogy-box">
+                <h3>El problema de aprender de internet</h3>
+                <ul style="font-size: 1.3em;">
+                    <li><strong>Sesgos sociales:</strong> Asociaciones estereotípicas</li>
+                    <li><strong>Sesgos culturales:</strong> Perspectiva principalmente occidental</li>
+                    <li><strong>Sesgos temporales:</strong> Información desactualizada</li>
+                    <li><strong>Sesgos de calidad:</strong> Información errónea popularizada</li>
+                </ul>
+            </div>
+            <p style="margin-top: 20px;">⚡ Importante para educadores: siempre verificar y contrastar</p>
+        </div>
+
+        <!-- Slide 29: Resumen -->
+        <div class="slide">
+            <h2>🎯 Resumen: Qué hemos aprendido</h2>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 30px;">
+                <div>
+                    <h3 style="color: #4CAF50;">✅ Son buenos en:</h3>
+                    <ul style="font-size: 1.2em;">
+                        <li>Patrones de lenguaje</li>
+                        <li>Contexto y coherencia</li>
+                        <li>Creatividad textual</li>
+                        <li>Seguir instrucciones</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 style="color: #FF6B6B;">❌ Tienen problemas con:</h3>
+                    <ul style="font-size: 1.2em;">
+                        <li>Hechos específicos</li>
+                        <li>Cálculos precisos</li>
+                        <li>Información reciente</li>
+                        <li>Razonamiento lógico puro</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 30: Próximos pasos -->
+        <div class="slide">
+            <h2>🚀 ¿Qué sigue?</h2>
+            <div class="analogy-box">
+                <h3>En la próxima clase:</h3>
+                <p style="font-size: 1.4em;">Veremos cómo esta comprensión nos ayuda a escribir mejores prompts</p>
+            </div>
+            <div style="margin-top: 30px;">
+                <h3>💡 Reflexiona:</h3>
+                <p style="font-size: 1.3em;">¿Cómo cambió tu percepción de lo que puede y no puede hacer la IA?</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="navigation">
+        <button class="nav-btn" onclick="prevSlide()">← Anterior</button>
+        <button class="nav-btn" onclick="nextSlide()">Siguiente →</button>
+    </div>
+    
+    <div class="slide-counter">
+        <span id="currentSlide">1</span> / <span id="totalSlides">30</span>
+    </div>
+    
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+        document.getElementById('totalSlides').textContent = totalSlides;
+        
+        function showSlide(n) {
+            slides[currentSlide].classList.remove('active');
+            currentSlide = (n + totalSlides) % totalSlides;
+            slides[currentSlide].classList.add('active');
+            document.getElementById('currentSlide').textContent = currentSlide + 1;
+        }
+        
+        function nextSlide() {
+            showSlide(currentSlide + 1);
+        }
+        
+        function prevSlide() {
+            showSlide(currentSlide - 1);
+        }
+        
+        // Navegación con teclado
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                prevSlide();
+            }
+        });
+        
+        // Función para el ejercicio interactivo
+        function checkGuess() {
+            const guess = document.getElementById('wordGuess').value.toLowerCase();
+            const result = document.getElementById('result');
+            const correctAnswers = ['límite', 'limite', 'tope', 'establecida', 'acordada', 'fijada'];
+            
+            if (correctAnswers.includes(guess)) {
+                result.textContent = '¡Excelente! Pensaste como un LLM 🎉';
+                result.style.color = '#4CAF50';
+            } else if (guess.length > 0) {
+                result.textContent = `"${guess}" también podría funcionar. Los LLMs consideran múltiples opciones probables.`;
+                result.style.color = '#FFD700';
+            } else {
+                result.textContent = 'Escribe una palabra para empezar';
+                result.style.color = '#FF6B6B';
+            }
+        }
+        
+        // Enter para comprobar respuesta
+        document.getElementById('wordGuess').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                checkGuess();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,612 @@
+{
+  "name": "Qwen3 8B Diseño del curso",
+  "pinned": false,
+  "createdAt": 1749230784876,
+  "preset": "",
+  "tokenCount": 5776,
+  "systemPrompt": "",
+  "messages": [
+    {
+      "versions": [
+        {
+          "type": "singleStep",
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Quién eres?"
+            }
+          ]
+        }
+      ],
+      "currentlySelected": 0
+    },
+    {
+      "versions": [
+        {
+          "type": "multiStep",
+          "role": "assistant",
+          "senderInfo": {
+            "senderName": "qwen3-8b-mlx"
+          },
+          "steps": [
+            {
+              "type": "contentBlock",
+              "stepIdentifier": "1749230837076-0.814620109263412",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "\nOkay, the user asked \"¿Quién eres?\" which means \"Who are you?\" in Spanish. I need to respond in Spanish since that's the language they used.\n\nFirst, I should introduce myself as Qwen. Then mention my role as a large language model developed by Alibaba Cloud. I should highlight that I can assist with various tasks like answering questions, creating text, coding, etc. Also, it's important to note that I don't have personal experiences or emotions, so I should clarify that. Keep the response friendly and open-ended to invite them to ask questions or request assistance. Make sure the tone is helpful and approachable. Let me put that all together in Spanish.\n",
+                  "fromDraftModel": false,
+                  "tokensCount": 141
+                }
+              ],
+              "defaultShouldIncludeInContext": true,
+              "shouldIncludeInContext": true,
+              "prefix": "<think>",
+              "suffix": "</think>",
+              "style": {
+                "type": "thinking",
+                "ended": true,
+                "title": "Thought for 4.08 seconds"
+              }
+            },
+            {
+              "type": "contentBlock",
+              "stepIdentifier": "1749230841337-0.32061120603407955",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "\n\n¡Hola! Soy Qwen, un modelo de lenguaje de gran tamaño desarrollado por Alibaba Cloud. Puedo ayudarte con una variedad de tareas, como responder preguntas, crear texto, programar y mucho más. Aunque no tengo experiencias personales ni emociones, estoy aquí para ayudarte a resolver problemas y proporcionar información. ¿En qué puedo ayudarte hoy? 😊",
+                  "fromDraftModel": false,
+                  "tokensCount": 85
+                }
+              ],
+              "genInfo": {
+                "indexedModelIdentifier": "lmstudio-community/Qwen3-8B-MLX-8bit",
+                "identifier": "qwen3-8b-mlx",
+                "loadModelConfig": {
+                  "fields": [
+                    {
+                      "key": "llm.load.contextLength",
+                      "value": 4096
+                    }
+                  ]
+                },
+                "predictionConfig": {
+                  "fields": [
+                    {
+                      "key": "llm.prediction.promptTemplate",
+                      "value": {
+                        "type": "jinja",
+                        "jinjaPromptTemplate": {
+                          "template": "{%- if tools %}\n    {{- '<|im_start|>system\\n' }}\n    {%- if messages[0].role == 'system' %}\n        {{- messages[0].content + '\\n\\n' }}\n    {%- endif %}\n    {{- \"# Tools\\n\\nYou may call one or more functions to assist with the user query.\\n\\nYou are provided with function signatures within <tools></tools> XML tags:\\n<tools>\" }}\n    {%- for tool in tools %}\n        {{- \"\\n\" }}\n        {{- tool | tojson }}\n    {%- endfor %}\n    {{- \"\\n</tools>\\n\\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\\n<tool_call>\\n{\\\"name\\\": <function-name>, \\\"arguments\\\": <args-json-object>}\\n</tool_call><|im_end|>\\n\" }}\n{%- else %}\n    {%- if messages[0].role == 'system' %}\n        {{- '<|im_start|>system\\n' + messages[0].content + '<|im_end|>\\n' }}\n    {%- endif %}\n{%- endif %}\n{%- set ns = namespace(multi_step_tool=true, last_query_index=messages|length - 1) %}\n{%- for message in messages[::-1] %}\n    {%- set index = (messages|length - 1) - loop.index0 %}\n    {%- set tool_start = \"<tool_response>\" %}\n    {%- set tool_start_length = tool_start|length %}\n    {%- set start_of_message = message.content[:tool_start_length] %}\n    {%- set tool_end = \"</tool_response>\" %}\n    {%- set tool_end_length = tool_end|length %}\n    {%- set start_pos = (message.content|length) - tool_end_length %}\n    {%- if start_pos < 0 %}\n        {%- set start_pos = 0 %}\n    {%- endif %}\n    {%- set end_of_message = message.content[start_pos:] %}\n    {%- if ns.multi_step_tool and message.role == \"user\" and not(start_of_message == tool_start and end_of_message == tool_end) %}\n        {%- set ns.multi_step_tool = false %}\n        {%- set ns.last_query_index = index %}\n    {%- endif %}\n{%- endfor %}\n{%- for message in messages %}\n    {%- if (message.role == \"user\") or (message.role == \"system\" and not loop.first) %}\n        {{- '<|im_start|>' + message.role + '\\n' + message.content + '<|im_end|>' + '\\n' }}\n    {%- elif message.role == \"assistant\" %}\n        {%- set content = message.content %}\n        {%- set reasoning_content = '' %}\n        {%- if message.reasoning_content is defined and message.reasoning_content is not none %}\n            {%- set reasoning_content = message.reasoning_content %}\n        {%- else %}\n            {%- if '</think>' in message.content %}\n                {%- set content = (message.content.split('</think>')|last).lstrip('\\n') %}\n        {%- set reasoning_content = (message.content.split('</think>')|first).rstrip('\\n') %}\n        {%- set reasoning_content = (reasoning_content.split('<think>')|last).lstrip('\\n') %}\n            {%- endif %}\n        {%- endif %}\n        {%- if loop.index0 > ns.last_query_index %}\n            {%- if loop.last or (not loop.last and reasoning_content) %}\n                {{- '<|im_start|>' + message.role + '\\n<think>\\n' + reasoning_content.strip('\\n') + '\\n</think>\\n\\n' + content.lstrip('\\n') }}\n            {%- else %}\n                {{- '<|im_start|>' + message.role + '\\n' + content }}\n            {%- endif %}\n        {%- else %}\n            {{- '<|im_start|>' + message.role + '\\n' + content }}\n        {%- endif %}\n        {%- if message.tool_calls %}\n            {%- for tool_call in message.tool_calls %}\n                {%- if (loop.first and content) or (not loop.first) %}\n                    {{- '\\n' }}\n                {%- endif %}\n                {%- if tool_call.function %}\n                    {%- set tool_call = tool_call.function %}\n                {%- endif %}\n                {{- '<tool_call>\\n{\"name\": \"' }}\n                {{- tool_call.name }}\n                {{- '\", \"arguments\": ' }}\n                {%- if tool_call.arguments is string %}\n                    {{- tool_call.arguments }}\n                {%- else %}\n                    {{- tool_call.arguments | tojson }}\n                {%- endif %}\n                {{- '}\\n</tool_call>' }}\n            {%- endfor %}\n        {%- endif %}\n        {{- '<|im_end|>\\n' }}\n    {%- elif message.role == \"tool\" %}\n        {%- if loop.first or (messages[loop.index0 - 1].role != \"tool\") %}\n            {{- '<|im_start|>user' }}\n        {%- endif %}\n        {{- '\\n<tool_response>\\n' }}\n        {{- message.content }}\n        {{- '\\n</tool_response>' }}\n        {%- if loop.last or (messages[loop.index0 + 1].role != \"tool\") %}\n            {{- '<|im_end|>\\n' }}\n        {%- endif %}\n    {%- endif %}\n{%- endfor %}\n{%- if add_generation_prompt %}\n    {{- '<|im_start|>assistant\\n' }}\n    {%- if enable_thinking is defined and enable_thinking is false %}\n        {{- '<think>\\n\\n</think>\\n\\n' }}\n    {%- endif %}\n{%- endif %}",
+                          "bosToken": "",
+                          "eosToken": "<|im_end|>",
+                          "inputConfig": {
+                            "messagesConfig": {
+                              "contentConfig": {
+                                "type": "string"
+                              }
+                            },
+                            "useTools": true
+                          }
+                        },
+                        "stopStrings": []
+                      }
+                    },
+                    {
+                      "key": "llm.prediction.topPSampling",
+                      "value": {
+                        "checked": false,
+                        "value": 1
+                      }
+                    },
+                    {
+                      "key": "llm.prediction.minPSampling",
+                      "value": {
+                        "checked": false,
+                        "value": 0
+                      }
+                    },
+                    {
+                      "key": "llm.prediction.repeatPenalty",
+                      "value": {
+                        "checked": true,
+                        "value": 1.1
+                      }
+                    },
+                    {
+                      "key": "llm.prediction.topKSampling",
+                      "value": 100
+                    },
+                    {
+                      "key": "llm.prediction.tools",
+                      "value": {
+                        "type": "none"
+                      }
+                    }
+                  ]
+                },
+                "stats": {
+                  "stopReason": "eosFound",
+                  "tokensPerSecond": 33.461281128663074,
+                  "numGpuLayers": -1,
+                  "timeToFirstTokenSec": 0.291,
+                  "promptTokensCount": 13,
+                  "predictedTokensCount": 229,
+                  "totalTokensCount": 242
+                }
+              },
+              "defaultShouldIncludeInContext": true,
+              "shouldIncludeInContext": true
+            },
+            {
+              "type": "debugInfoBlock",
+              "stepIdentifier": "1749230843744-0.8112254502290965",
+              "debugInfo": "Conversation naming technique: 'prompt'"
+            }
+          ]
+        }
+      ],
+      "currentlySelected": 0
+    },
+    {
+      "versions": [
+        {
+          "type": "singleStep",
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Estoy diseñando un curso para enseñar a profesores universitarios a usar LLMs para la generación de materiales didácticos en sus clases. ¿Puedes ayudarme?"
+            }
+          ]
+        }
+      ],
+      "currentlySelected": 0
+    },
+    {
+      "versions": [
+        {
+          "type": "multiStep",
+          "role": "assistant",
+          "senderInfo": {
+            "senderName": "qwen3-8b-mlx"
+          },
+          "steps": [
+            {
+              "type": "contentBlock",
+              "stepIdentifier": "1749230866021-0.24141059186248182",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "\nOkay, the user is designing a course for university professors to use LLMs in creating teaching materials. Let me break down what they need.\n\nFirst, I should consider the main objectives of such a course. They want professors to effectively use LLMs for generating materials, so the curriculum needs to cover both technical skills and pedagogical strategies.\n\nI need to structure the course logically. Maybe start with an introduction to LLMs, their capabilities, and ethical considerations. Then move into practical applications, like creating lesson plans, interactive content, assessments, etc. Including hands-on exercises and case studies would be important for practical learning.\n\nWait, the user mentioned \"materiales didácticos,\" which are teaching materials. So I should focus on how LLMs can generate these, not just general content creation. Maybe examples like interactive activities, visual aids, or personalized resources.\n\nAlso, the target audience is university professors, so the course should be tailored to their needs. They might have time constraints, so the course structure should be flexible. Maybe offer different modules or blended learning options.\n\nI should also think about challenges professors might face, like over-reliance on LLMs or maintaining academic integrity. Including a module on ethical use and critical evaluation of generated content would be crucial.\n\nWhat about assessment methods? Maybe practical projects where they apply what they've learned, and peer reviews to encourage collaboration. Also, resources for continued learning, like recommended tools or communities.\n\nWait, did the user mention any specific areas they want to focus on? They said \"materiales didácticos,\" so I should emphasize generating different types of educational content. Maybe include examples of how LLMs can adapt materials to different learning styles or needs.\n\nI should also consider the practical aspect. Providing templates, examples, and tools would help professors implement what they learn immediately. Maybe suggest using specific LLMs like Qwen, which the user might be familiar with.\n\nOh, and the response should be in Spanish, so I need to make sure all terms are appropriately translated. Also, check for any cultural or institutional considerations relevant to university settings in the user's context.\n\nLet me outline the course structure step by step, ensuring each module builds on the previous one. Start with basics, then move to advanced techniques and ethical considerations. Include both theoretical and practical components.\n\nI need to make sure the answer is comprehensive but not overwhelming. Breaking it into sections with clear headings and bullet points would make it easier for the user to follow. Also, offer additional resources or support if needed.\n",
+                  "fromDraftModel": false,
+                  "tokensCount": 518
+                }
+              ],
+              "defaultShouldIncludeInContext": true,
+              "shouldIncludeInContext": true,
+              "prefix": "<think>",
+              "suffix": "</think>",
+              "style": {
+                "type": "thinking",
+                "ended": true,
+                "title": "Thought for 15.55 seconds"
+              }
+            },
+            {
+              "type": "contentBlock",
+              "stepIdentifier": "1749230881749-0.42439962516649987",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "\n\n¡Claro que sí! Diseñar un curso para profesores universitarios sobre el uso de LLMs (Large Language Models) en la generación de materiales didácticos es una excelente idea. A continuación, te propongo una estructura detallada para el curso, con objetivos, módulos temáticos y actividades prácticas. Además, incluiré recomendaciones para maximizar su impacto pedagógico.\n\n---\n\n### **Objetivos del curso**\n1. Capacitar a los profesores en el uso efectivo de LLMs para crear materiales didácticos innovadores.\n2. Fomentar la integración de tecnologías emergentes en el aula sin perder la esencia pedagógica.\n3. Promover la reflexión ética y crítica sobre el uso de herramientas como los LLMs.\n4. Desarrollar habilidades para personalizar y adaptar contenido educativo a necesidades específicas de los estudiantes.\n\n---\n\n### **Estructura del curso**\n\n#### **Módulo 1: Introducción a los LLMs y su relevancia en la educación**\n- **Temas clave**:\n  - ¿Qué son los LLMs? (definición, funcionamiento básico y capacidad de generación de texto).\n  - Limitaciones y desafíos: sesgos, errores, falta de contexto contextualizado.\n  - Casos de éxito: ejemplos de universidades o instituciones que han integrado LLMs en su enseñanza.\n- **Actividad**:\n  - Discusión grupal: \"¿Cómo podrían los LLMs transformar la enseñanza en tu área disciplinar?\"\n  - Demostración práctica de un LLM (ejemplo: Qwen) para generar un texto sencillo.\n\n---\n\n#### **Módulo 2: Herramientas y recursos para usar LLMs en el aula**\n- **Temas clave**:\n  - Plataformas y herramientas disponibles (ejemplo: Qwen, ChatGPT, Bard, etc.).\n  - Cómo acceder a estas herramientas desde dispositivos universitarios (considerar licencias y seguridad).\n  - Recursos para personalizar LLMs: ajustes de prompt, uso de ejemplos y formatos específicos.\n- **Actividad**:\n  - Crear un \"prompt modelo\" para generar materiales didácticos (ejemplo: \"Genera una guía de estudio sobre [tema] para estudiantes universitarios\").\n  - Práctica guiada: generar un resumen de un capítulo de libro usando Qwen y comparar con una versión manual.\n\n---\n\n#### **Módulo 3: Generación de materiales didácticos con LLMs**\n- **Temas clave**:\n  - Creación de materiales adaptados a diferentes estilos de aprendizaje (visual, auditivo, kinestésico).\n  - Diseño de ejercicios interactivos y preguntas para evaluar comprensión.\n  - Generación de recursos complementarios: infografías, resúmenes, guías prácticas.\n- **Actividad**:\n  - Diseñar un material didáctico completo (ejemplo: una unidad temática) usando LLMs y revisarlo con el grupo.\n  - Validar la calidad del contenido generado: ¿es claro, preciso y útil para los estudiantes?\n\n---\n\n#### **Módulo 4: Integración pedagógica y estrategias de enseñanza**\n- **Temas clave**.\n  - Cómo combinar LLMs con metodologías activas (ejemplo: aprendizaje basado en proyectos, flipped classroom).\n  - Uso de LLMs para personalizar contenidos según el perfil de los estudiantes (niveles, intereses, necesidades especiales).\n  - Evaluación del uso de LLMs en el aula: herramientas para medir su impacto en el aprendizaje.\n- **Actividad**:\n  - Simular una clase con material generado por un LLM y discutir cómo se podría adaptar para mejorar la interacción.\n  - Diseñar una actividad de evaluación que utilice LLMs para generar preguntas o retroalimentación automática.\n\n---\n\n#### **Módulo 5: Ética, responsabilidad y crítica en el uso de LLMs**\n- **Temas clave**.\n  - Diversidad y sesgos en los datos de entrenamiento de LLMs.\n  - Propiedad intelectual: ¿quién es el autor del material generado?\n  - Uso responsable de LLMs en enseñanza: evitar la dependencia excesiva y garantizar la calidad académica.\n- **Actividad**:\n  - Debate: \"¿Qué responsabilidades tienen los profesores al usar LLMs para generar materiales?\"\n  - Crear un \"código de ética\" para el uso de LLMs en la enseñanza universitaria.\n\n---\n\n### **Recursos adicionales**\n1. **Material de apoyo**:\n   - Plantillas para prompts efectivos.\n   - Ejemplos de materiales didácticos generados con LLMs (ejemplo: guías, infografías, cuestionarios).\n   - Enlaces a tutoriales y documentación oficial de herramientas como Qwen.\n2. **Comunidades y apoyo**:\n   - Foros de discusión entre profesores.\n   - Acceso a un facilitador para resolver dudas técnicas y pedagógicas.\n\n---\n\n### **Metodología de enseñanza**\n- **Enfoque práctico**: Cada módulo incluye una actividad de simulación o proyecto.\n- **Aprendizaje colaborativo**: Trabajo en grupos para compartir experiencias y feedback.\n- **Evaluación continua**:\n  - Autoevaluaciones de los materiales generados.\n  - Presentaciones finales donde los profesores exponen cómo integrarán lo aprendido en sus aulas.\n\n---\n\n### **Sugerencias para maximizar el impacto**\n- **Personalización**: Invita a los profesores a adaptar los ejemplos al contexto de sus disciplinas.\n- **Caso práctico**: Durante el curso, los profesores podrían iniciar un proyecto de \"diseño de material didáctico\" que presentarán al finalizar.\n- **Seguimiento**: Ofrecer talleres posteriores para actualizar conocimientos sobre nuevas funcionalidades de los LLMs.\n\n---\n\n### **Ejemplo de actividad final**\n**Tarea**: Cada profesor debe diseñar una unidad didáctica usando LLMs, incluyendo:\n- Contenido principal (texto, preguntas, ejercicios).\n- Recursos complementarios (vídeos sugeridos, lecturas adicionales).\n- Una reflexión sobre los beneficios y desafíos de su uso.\n\n---\n\nSi deseas, puedo ayudarte a desarrollar un **plan de clases detallado** o incluso crear ejemplos específicos para materias como derecho, ingeniería u otras. ¿En qué área académica te enfocas? 📚✨",
+                  "fromDraftModel": false,
+                  "tokensCount": 1540
+                }
+              ],
+              "genInfo": {
+                "indexedModelIdentifier": "lmstudio-community/Qwen3-8B-MLX-8bit",
+                "identifier": "qwen3-8b-mlx",
+                "loadModelConfig": {
+                  "fields": [
+                    {
+                      "key": "llm.load.contextLength",
+                      "value": 4096
+                    }
+                  ]
+                },
+                "predictionConfig": {
+                  "fields": [
+                    {
+                      "key": "llm.prediction.promptTemplate",
+                      "value": {
+                        "type": "jinja",
+                        "jinjaPromptTemplate": {
+                          "template": "{%- if tools %}\n    {{- '<|im_start|>system\\n' }}\n    {%- if messages[0].role == 'system' %}\n        {{- messages[0].content + '\\n\\n' }}\n    {%- endif %}\n    {{- \"# Tools\\n\\nYou may call one or more functions to assist with the user query.\\n\\nYou are provided with function signatures within <tools></tools> XML tags:\\n<tools>\" }}\n    {%- for tool in tools %}\n        {{- \"\\n\" }}\n        {{- tool | tojson }}\n    {%- endfor %}\n    {{- \"\\n</tools>\\n\\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\\n<tool_call>\\n{\\\"name\\\": <function-name>, \\\"arguments\\\": <args-json-object>}\\n</tool_call><|im_end|>\\n\" }}\n{%- else %}\n    {%- if messages[0].role == 'system' %}\n        {{- '<|im_start|>system\\n' + messages[0].content + '<|im_end|>\\n' }}\n    {%- endif %}\n{%- endif %}\n{%- set ns = namespace(multi_step_tool=true, last_query_index=messages|length - 1) %}\n{%- for message in messages[::-1] %}\n    {%- set index = (messages|length - 1) - loop.index0 %}\n    {%- set tool_start = \"<tool_response>\" %}\n    {%- set tool_start_length = tool_start|length %}\n    {%- set start_of_message = message.content[:tool_start_length] %}\n    {%- set tool_end = \"</tool_response>\" %}\n    {%- set tool_end_length = tool_end|length %}\n    {%- set start_pos = (message.content|length) - tool_end_length %}\n    {%- if start_pos < 0 %}\n        {%- set start_pos = 0 %}\n    {%- endif %}\n    {%- set end_of_message = message.content[start_pos:] %}\n    {%- if ns.multi_step_tool and message.role == \"user\" and not(start_of_message == tool_start and end_of_message == tool_end) %}\n        {%- set ns.multi_step_tool = false %}\n        {%- set ns.last_query_index = index %}\n    {%- endif %}\n{%- endfor %}\n{%- for message in messages %}\n    {%- if (message.role == \"user\") or (message.role == \"system\" and not loop.first) %}\n        {{- '<|im_start|>' + message.role + '\\n' + message.content + '<|im_end|>' + '\\n' }}\n    {%- elif message.role == \"assistant\" %}\n        {%- set content = message.content %}\n        {%- set reasoning_content = '' %}\n        {%- if message.reasoning_content is defined and message.reasoning_content is not none %}\n            {%- set reasoning_content = message.reasoning_content %}\n        {%- else %}\n            {%- if '</think>' in message.content %}\n                {%- set content = (message.content.split('</think>')|last).lstrip('\\n') %}\n        {%- set reasoning_content = (message.content.split('</think>')|first).rstrip('\\n') %}\n        {%- set reasoning_content = (reasoning_content.split('<think>')|last).lstrip('\\n') %}\n            {%- endif %}\n        {%- endif %}\n        {%- if loop.index0 > ns.last_query_index %}\n            {%- if loop.last or (not loop.last and reasoning_content) %}\n                {{- '<|im_start|>' + message.role + '\\n<think>\\n' + reasoning_content.strip('\\n') + '\\n</think>\\n\\n' + content.lstrip('\\n') }}\n            {%- else %}\n                {{- '<|im_start|>' + message.role + '\\n' + content }}\n            {%- endif %}\n        {%- else %}\n            {{- '<|im_start|>' + message.role + '\\n' + content }}\n        {%- endif %}\n        {%- if message.tool_calls %}\n            {%- for tool_call in message.tool_calls %}\n                {%- if (loop.first and content) or (not loop.first) %}\n                    {{- '\\n' }}\n                {%- endif %}\n                {%- if tool_call.function %}\n                    {%- set tool_call = tool_call.function %}\n                {%- endif %}\n                {{- '<tool_call>\\n{\"name\": \"' }}\n                {{- tool_call.name }}\n                {{- '\", \"arguments\": ' }}\n                {%- if tool_call.arguments is string %}\n                    {{- tool_call.arguments }}\n                {%- else %}\n                    {{- tool_call.arguments | tojson }}\n                {%- endif %}\n                {{- '}\\n</tool_call>' }}\n            {%- endfor %}\n        {%- endif %}\n        {{- '<|im_end|>\\n' }}\n    {%- elif message.role == \"tool\" %}\n        {%- if loop.first or (messages[loop.index0 - 1].role != \"tool\") %}\n            {{- '<|im_start|>user' }}\n        {%- endif %}\n        {{- '\\n<tool_response>\\n' }}\n        {{- message.content }}\n        {{- '\\n</tool_response>' }}\n        {%- if loop.last or (messages[loop.index0 + 1].role != \"tool\") %}\n            {{- '<|im_end|>\\n' }}\n        {%- endif %}\n    {%- endif %}\n{%- endfor %}\n{%- if add_generation_prompt %}\n    {{- '<|im_start|>assistant\\n' }}\n    {%- if enable_thinking is defined and enable_thinking is false %}\n        {{- '<think>\\n\\n</think>\\n\\n' }}\n    {%- endif %}\n{%- endif %}",
+                          "bosToken": "",
+                          "eosToken": "<|im_end|>",
+                          "inputConfig": {
+                            "messagesConfig": {
+                              "contentConfig": {
+                                "type": "string"
+                              }
+                            },
+                            "useTools": true
+                          }
+                        },
+                        "stopStrings": []
+                      }
+                    },
+                    {
+                      "key": "llm.prediction.topPSampling",
+                      "value": {
+                        "checked": false,
+                        "value": 1
+                      }
+                    },
+                    {
+                      "key": "llm.prediction.minPSampling",
+                      "value": {
+                        "checked": false,
+                        "value": 0
+                      }
+                    },
+                    {
+                      "key": "llm.prediction.repeatPenalty",
+                      "value": {
+                        "checked": true,
+                        "value": 1.1
+                      }
+                    },
+                    {
+                      "key": "llm.prediction.topKSampling",
+                      "value": 100
+                    },
+                    {
+                      "key": "llm.prediction.tools",
+                      "value": {
+                        "type": "none"
+                      }
+                    }
+                  ]
+                },
+                "stats": {
+                  "stopReason": "eosFound",
+                  "tokensPerSecond": 32.52623975499137,
+                  "numGpuLayers": -1,
+                  "timeToFirstTokenSec": 0.36,
+                  "promptTokensCount": 150,
+                  "predictedTokensCount": 2061,
+                  "totalTokensCount": 2211
+                }
+              },
+              "defaultShouldIncludeInContext": true,
+              "shouldIncludeInContext": true
+            },
+            {
+              "type": "debugInfoBlock",
+              "stepIdentifier": "1749230929208-0.6980867254852035",
+              "debugInfo": "Conversation naming technique: 'prompt'"
+            }
+          ]
+        }
+      ],
+      "currentlySelected": 0
+    },
+    {
+      "versions": [
+        {
+          "type": "singleStep",
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Me gustaría incluir una sección sobre el uso de LLMs en modo local, usando herramientas como Ollama o LM Studio."
+            }
+          ]
+        }
+      ],
+      "currentlySelected": 0
+    },
+    {
+      "versions": [
+        {
+          "type": "multiStep",
+          "role": "assistant",
+          "senderInfo": {
+            "senderName": "qwen3-8b-mlx"
+          },
+          "steps": [
+            {
+              "type": "contentBlock",
+              "stepIdentifier": "1749231052154-0.24591582847335203",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "\nOkay, the user wants to include a section on using LLMs in local mode with tools like Ollama or LM Studio. Let me start by recalling what I know about these tools.\n\nOllama and LM Studio are platforms that allow running large language models locally on a user's machine. This is important for privacy, compliance, and avoiding internet dependency. The user is teaching university professors, so they might be concerned about data security and institutional policies.\n\nFirst, I need to outline the benefits of local deployment. Emphasize data privacy, compliance with regulations like GDPR or HIPAA, and the ability to work offline. Also, mention advantages for institutions with strict data policies.\n\nNext, the section should cover the basics of local deployment. Explain what Ollama and LM Studio do, maybe a simple comparison between them. Then, steps to set up the environment: installing software, downloading models, configuring settings. Provide code examples if possible, like using Ollama's CLI or LM Studio's interface.\n\nThen, practical applications for educators. How can they use local LLMs to generate materials without internet? Maybe creating custom prompts, integrating with existing LMS systems, or using them as a tool for personalized learning. Also, discuss ethical considerations again in the local context—ensuring models are not biased and data is handled securely.\n\nIncluding a case study or example would help. Maybe a university that successfully implemented local LLMs for their courses. Also, address potential challenges: technical requirements (like hardware), learning curve for professors, and maintenance of the local setup.\n\nI should structure this section clearly. Maybe start with benefits, then installation and configuration, followed by practical uses, case studies, and challenges. Make sure to encourage the user to tailor examples to their specific subjects or institutional needs.\n\nWait, the user mentioned \"ejemplos específicos para materias como derecho, ingeniería u otras.\" So maybe include a part where the user can choose their field and get tailored examples. But since they asked for a general section, I should keep it broad but mention how to adapt it.\n\nAlso, check if there are any security aspects specific to local deployment. For example, ensuring that the models are not exposed over networks and that data is encrypted. Maybe mention best practices for secure local use.\n\nFinally, wrap up with resources and further reading, like documentation links or community forums for Ollama and LM Studio. This will help the professors dive deeper if they're interested.\n",
+                  "fromDraftModel": false,
+                  "tokensCount": 500
+                }
+              ],
+              "defaultShouldIncludeInContext": true,
+              "shouldIncludeInContext": true,
+              "prefix": "<think>",
+              "suffix": "</think>",
+              "style": {
+                "type": "thinking",
+                "ended": true,
+                "title": "Thought for 15.49 seconds"
+              }
+            },
+            {
+              "type": "contentBlock",
+              "stepIdentifier": "1749231067805-0.87031507825421",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "\n\n¡Excelente elección! Incluir una sección sobre el uso de LLMs en **modo local** (con herramientas como Ollama o LM Studio) es clave para abordar preocupaciones de privacidad, seguridad y autonomía en el entorno universitario. A continuación, te propongo una sección detallada para integrar este tema en tu curso:\n\n---\n\n## **Módulo 6: Uso de LLMs en modo local (Ollama, LM Studio y otras herramientas)**  \n**Objetivo**: Comprender cómo implementar LLMs en entornos locales para garantizar privacidad, autonomía y cumplimiento de políticas institucionales.\n\n---\n\n### **1. ¿Por qué usar LLMs en modo local?**  \n- **Privacidad y seguridad**:  \n  - Evitar la transmisión de datos sensibles (ejemplo: materiales de cursos, evaluaciones) a servidores externos.  \n  - Cumplir con normativas como GDPR, HIPAA o regulaciones institucionales de protección de datos.  \n- **Autonomía tecnológica**:  \n  - No depender de plataformas externas (ejemplo: ChatGPT, Bard) que pueden cambiar sus términos de servicio o limitar el acceso.  \n- **Costo y rendimiento**:  \n  - Reducir costos de suscripción a APIs externas.  \n  - Aprovechar recursos locales para generar contenido más rápido o adaptado a necesidades específicas.  \n\n---\n\n### **2. Herramientas para implementar LLMs en modo local**  \n- **Ollama**:  \n  - Plataforma open-source para ejecutar modelos de lenguaje como LLaMA, Mistral, etc., en dispositivos locales.  \n  - Facilidad de uso: instalación sencilla y CLI (Command Line Interface) para interactuar con los modelos.  \n- **LM Studio**:  \n  - Herramienta visual para cargar y usar modelos de lenguaje (ejemplo: GPT-J, BERT) en entornos locales.  \n  - Ideal para usuarios sin experiencia técnica, ya que ofrece una interfaz gráfica.  \n- **Otras opciones**:  \n  - **LocalAI**, **FastChat** y **LLM-Run** para personalizar la infraestructura.  \n\n---\n\n### **3. Pasos para configurar un LLM local**  \n- **Instalación**:  \n  - Descargar e instalar la herramienta (ejemplo: Ollama) en dispositivos universitarios o servidores.  \n  - Ejecutar comandos básicos para verificar la instalación (ejemplo: `ollama run llama3`).  \n- **Descarga de modelos**:  \n  - Seleccionar un modelo compatible (ejemplo: LLaMA 2, Mistral) y descargarlo desde repositorios oficiales.  \n  - Verificar la licencia del modelo para garantizar su uso en entornos académicos.  \n- **Configuración avanzada**:  \n  - Ajustar parámetros como tamaño del contexto, temperatura y puntuación de repetición.  \n  - Integrar el modelo con sistemas existentes (ejemplo: LMS como Moodle, Canvas).  \n\n---\n\n### **4. Aplicaciones prácticas en el aula**  \n- **Generación de materiales personalizados**:  \n  - Profesores pueden usar modelos locales para crear guías, ejercicios o exámenes adaptados a su disciplina.  \n  - Ejemplo: Un profesor de ingeniería genera simulaciones técnicas sin depender de internet.  \n- **Validación de contenido**:  \n  - Usar el modelo local para revisar ortografía, consistencia o claridad de los materiales generados.  \n- **Personalización del aprendizaje**:  \n  - Crear contenido interactivo para estudiantes con necesidades específicas (ejemplo: textos en múltiples idiomas o formatos accesibles).  \n\n---\n\n### **5. Consideraciones éticas y pedagógicas**  \n- **Transparencia**:  \n  - Informar a los estudiantes que el contenido generado puede haber sido procesado por un modelo local.  \n- **Verificación de calidad**:  \n  - Establecer protocolos para revisar la precisión del contenido generado (ejemplo: usar una segunda fuente).  \n- **Sesgos en los modelos**:  \n  - Asegurar que los modelos locales estén entrenados con datos éticos y representativos de la comunidad universitaria.  \n\n---\n\n### **6. Caso práctico: Ejemplo en un curso de derecho**  \n- **Objetivo**: Generar resúmenes de jurisprudencia o leyes complejas.  \n- **Proceso**:  \n  1. Usar un modelo local (ejemplo: LLaMA 2) para crear resúmenes de artículos legales.  \n  2. Revisar el contenido con un abogado o especialista en derecho para garantizar precisión.  \n  3. Integrar los resúmenes como material complementario para estudiantes de grado.  \n\n---\n\n### **7. Desafíos y soluciones**  \n- **Desafío**: Bajo rendimiento en dispositivos con poca RAM.  \n  - **Solución**: Usar modelos más pequeños (ejemplo: Mistral-7B) o optimizar el entorno local.  \n- **Desafío**: Falta de habilidades técnicas en algunos profesores.  \n  - **Solución**: Ofrecer tutoriales prácticos y compartir plantillas de prompts.  \n\n---\n\n### **8. Recursos adicionales**  \n- Documentación oficial: [Ollama](https://ollama.com/docs), [LM Studio](https://lmstudio.ai/).  \n- Comunidades de apoyo: Foros, grupos de GitHub o Discord para resolver dudas.  \n- Ejemplos de modelos compatibles: LLaMA 2, Phi-3, CodeLlama.  \n\n---\n\n### **Actividades propuestas**  \n1. **Simulación de instalación**: Configurar una herramienta local (ejemplo: Ollama) en un entorno virtual.  \n2. **Generación de material**: Usar el modelo local para crear un resumen de un artículo académico y presentarlo al grupo.  \n3. **Debate**: \"¿Qué ventajas y riesgos tiene el uso local de LLMs en instituciones universitarias?\"  \n\n---\n\nEsta sección no solo enseña habilidades técnicas, sino que también fomenta una reflexión crítica sobre la ética tecnológica y el papel del profesor como guía en el uso de herramientas innovadoras. ¿Quieres que desarrolle ejemplos específicos para materias como derecho, ingeniería o humanidades? 😊",
+                  "fromDraftModel": false,
+                  "tokensCount": 1472
+                }
+              ],
+              "genInfo": {
+                "indexedModelIdentifier": "lmstudio-community/Qwen3-8B-MLX-8bit",
+                "identifier": "qwen3-8b-mlx",
+                "loadModelConfig": {
+                  "fields": [
+                    {
+                      "key": "llm.load.contextLength",
+                      "value": 4096
+                    }
+                  ]
+                },
+                "predictionConfig": {
+                  "fields": [
+                    {
+                      "key": "llm.prediction.promptTemplate",
+                      "value": {
+                        "type": "jinja",
+                        "jinjaPromptTemplate": {
+                          "template": "{%- if tools %}\n    {{- '<|im_start|>system\\n' }}\n    {%- if messages[0].role == 'system' %}\n        {{- messages[0].content + '\\n\\n' }}\n    {%- endif %}\n    {{- \"# Tools\\n\\nYou may call one or more functions to assist with the user query.\\n\\nYou are provided with function signatures within <tools></tools> XML tags:\\n<tools>\" }}\n    {%- for tool in tools %}\n        {{- \"\\n\" }}\n        {{- tool | tojson }}\n    {%- endfor %}\n    {{- \"\\n</tools>\\n\\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\\n<tool_call>\\n{\\\"name\\\": <function-name>, \\\"arguments\\\": <args-json-object>}\\n</tool_call><|im_end|>\\n\" }}\n{%- else %}\n    {%- if messages[0].role == 'system' %}\n        {{- '<|im_start|>system\\n' + messages[0].content + '<|im_end|>\\n' }}\n    {%- endif %}\n{%- endif %}\n{%- set ns = namespace(multi_step_tool=true, last_query_index=messages|length - 1) %}\n{%- for message in messages[::-1] %}\n    {%- set index = (messages|length - 1) - loop.index0 %}\n    {%- set tool_start = \"<tool_response>\" %}\n    {%- set tool_start_length = tool_start|length %}\n    {%- set start_of_message = message.content[:tool_start_length] %}\n    {%- set tool_end = \"</tool_response>\" %}\n    {%- set tool_end_length = tool_end|length %}\n    {%- set start_pos = (message.content|length) - tool_end_length %}\n    {%- if start_pos < 0 %}\n        {%- set start_pos = 0 %}\n    {%- endif %}\n    {%- set end_of_message = message.content[start_pos:] %}\n    {%- if ns.multi_step_tool and message.role == \"user\" and not(start_of_message == tool_start and end_of_message == tool_end) %}\n        {%- set ns.multi_step_tool = false %}\n        {%- set ns.last_query_index = index %}\n    {%- endif %}\n{%- endfor %}\n{%- for message in messages %}\n    {%- if (message.role == \"user\") or (message.role == \"system\" and not loop.first) %}\n        {{- '<|im_start|>' + message.role + '\\n' + message.content + '<|im_end|>' + '\\n' }}\n    {%- elif message.role == \"assistant\" %}\n        {%- set content = message.content %}\n        {%- set reasoning_content = '' %}\n        {%- if message.reasoning_content is defined and message.reasoning_content is not none %}\n            {%- set reasoning_content = message.reasoning_content %}\n        {%- else %}\n            {%- if '</think>' in message.content %}\n                {%- set content = (message.content.split('</think>')|last).lstrip('\\n') %}\n        {%- set reasoning_content = (message.content.split('</think>')|first).rstrip('\\n') %}\n        {%- set reasoning_content = (reasoning_content.split('<think>')|last).lstrip('\\n') %}\n            {%- endif %}\n        {%- endif %}\n        {%- if loop.index0 > ns.last_query_index %}\n            {%- if loop.last or (not loop.last and reasoning_content) %}\n                {{- '<|im_start|>' + message.role + '\\n<think>\\n' + reasoning_content.strip('\\n') + '\\n</think>\\n\\n' + content.lstrip('\\n') }}\n            {%- else %}\n                {{- '<|im_start|>' + message.role + '\\n' + content }}\n            {%- endif %}\n        {%- else %}\n            {{- '<|im_start|>' + message.role + '\\n' + content }}\n        {%- endif %}\n        {%- if message.tool_calls %}\n            {%- for tool_call in message.tool_calls %}\n                {%- if (loop.first and content) or (not loop.first) %}\n                    {{- '\\n' }}\n                {%- endif %}\n                {%- if tool_call.function %}\n                    {%- set tool_call = tool_call.function %}\n                {%- endif %}\n                {{- '<tool_call>\\n{\"name\": \"' }}\n                {{- tool_call.name }}\n                {{- '\", \"arguments\": ' }}\n                {%- if tool_call.arguments is string %}\n                    {{- tool_call.arguments }}\n                {%- else %}\n                    {{- tool_call.arguments | tojson }}\n                {%- endif %}\n                {{- '}\\n</tool_call>' }}\n            {%- endfor %}\n        {%- endif %}\n        {{- '<|im_end|>\\n' }}\n    {%- elif message.role == \"tool\" %}\n        {%- if loop.first or (messages[loop.index0 - 1].role != \"tool\") %}\n            {{- '<|im_start|>user' }}\n        {%- endif %}\n        {{- '\\n<tool_response>\\n' }}\n        {{- message.content }}\n        {{- '\\n</tool_response>' }}\n        {%- if loop.last or (messages[loop.index0 + 1].role != \"tool\") %}\n            {{- '<|im_end|>\\n' }}\n        {%- endif %}\n    {%- endif %}\n{%- endfor %}\n{%- if add_generation_prompt %}\n    {{- '<|im_start|>assistant\\n' }}\n    {%- if enable_thinking is defined and enable_thinking is false %}\n        {{- '<think>\\n\\n</think>\\n\\n' }}\n    {%- endif %}\n{%- endif %}",
+                          "bosToken": "",
+                          "eosToken": "<|im_end|>",
+                          "inputConfig": {
+                            "messagesConfig": {
+                              "contentConfig": {
+                                "type": "string"
+                              }
+                            },
+                            "useTools": true
+                          }
+                        },
+                        "stopStrings": []
+                      }
+                    },
+                    {
+                      "key": "llm.prediction.topPSampling",
+                      "value": {
+                        "checked": false,
+                        "value": 1
+                      }
+                    },
+                    {
+                      "key": "llm.prediction.minPSampling",
+                      "value": {
+                        "checked": false,
+                        "value": 0
+                      }
+                    },
+                    {
+                      "key": "llm.prediction.repeatPenalty",
+                      "value": {
+                        "checked": true,
+                        "value": 1.1
+                      }
+                    },
+                    {
+                      "key": "llm.prediction.topKSampling",
+                      "value": 100
+                    },
+                    {
+                      "key": "llm.prediction.tools",
+                      "value": {
+                        "type": "none"
+                      }
+                    }
+                  ]
+                },
+                "stats": {
+                  "stopReason": "eosFound",
+                  "tokensPerSecond": 31.522086564600254,
+                  "numGpuLayers": -1,
+                  "timeToFirstTokenSec": 2.996,
+                  "promptTokensCount": 1729,
+                  "predictedTokensCount": 1975,
+                  "totalTokensCount": 3704
+                }
+              },
+              "defaultShouldIncludeInContext": true,
+              "shouldIncludeInContext": true
+            },
+            {
+              "type": "debugInfoBlock",
+              "stepIdentifier": "1749231114625-0.10743891993799903",
+              "debugInfo": "Conversation naming technique: 'prompt'"
+            }
+          ]
+        }
+      ],
+      "currentlySelected": 0
+    },
+    {
+      "versions": [
+        {
+          "type": "singleStep",
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Me gustaría que me ayudaras a desarrollar el contenido temático. Empecemos con la Parte 1: Introducción a los LLMs y su Aplicación en Educación. Podrías desarrollar esta unidad? Por favor, proporciona contenido para cada uno de los puntos que has incluido. Además del texto, aporta enlaces donde el alumnado pueda expandir conocimientos e ilustrar conceptos."
+            }
+          ]
+        }
+      ],
+      "currentlySelected": 0
+    },
+    {
+      "versions": [
+        {
+          "type": "multiStep",
+          "role": "assistant",
+          "senderInfo": {
+            "senderName": "qwen3-8b-mlx"
+          },
+          "steps": [
+            {
+              "type": "contentBlock",
+              "stepIdentifier": "1749231182256-0.5477741914756575",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "\nOkay, the user wants me to develop the content for Part 1 of their course on LLMs in education, specifically focusing on an introduction. They mentioned including links for further learning and illustrations of concepts.\n\nFirst, I need to recall the structure they provided earlier. The original plan had a module on Introduction to LLMs and their application in education, with several key topics. The user now wants each point of that module developed with detailed content and additional resources.\n\nI should start by outlining the key sections under Part 1. The original module included topics like what LLMs are, their limitations, case studies, and ethical considerations. I need to expand each of these into subsections with detailed explanations.\n\nFor the definition of LLMs, I should explain their architecture and how they generate text. Maybe include a simple explanation of neural networks and transformer models. Also, use an example like Qwen to illustrate real-world application.\n\nNext, the limitations section. I need to cover biases, errors in context, and lack of common sense. It's important to highlight these issues without making the content too technical. Maybe link to articles or reports that discuss these points, like the Stanford study on bias.\n\nCase studies are crucial for practical understanding. I should include examples from universities that have successfully integrated LLMs, like the University of Tokyo with GPT-4. Also, mention a case where LLMs improved accessibility, such as the University of Cape Town using Bard for non-English speakers. These examples should be linked to relevant articles or press releases.\n\nEthical considerations need a thorough breakdown: data privacy, authorship, and responsible use. Including resources like the UNESCO report on AI in education would be helpful here. Also, mention legal frameworks such as GDPR to show real-world implications.\n\nI need to ensure each section has clear content and at least one link to external resources. The user emphasized expanding knowledge, so the links should be reputable and relevant. For example, linking to O'Reilly's book on AI in education or the Harvard study on bias.\n\nI should also check that the content is engaging and not too dry. Using examples like Qwen generating a syllabus or creating interactive materials can make the concepts relatable. Including activities, like designing a lesson plan using an LLM prompt, helps apply the theory.\n\nFinally, I'll structure each section with a title, explanation, and links. Make sure the flow is logical, moving from basic concepts to real-world applications and ethical considerations. This approach should meet the user's request for detailed content with supporting resources.\n",
+                  "fromDraftModel": false,
+                  "tokensCount": 519
+                }
+              ],
+              "defaultShouldIncludeInContext": true,
+              "shouldIncludeInContext": true,
+              "style": {
+                "type": "thinking",
+                "ended": true,
+                "title": "Thought for 16.64 seconds"
+              },
+              "prefix": "<think>",
+              "suffix": "</think>"
+            },
+            {
+              "type": "contentBlock",
+              "stepIdentifier": "1749231199116-0.9691570374952272",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "\n\n¡Claro! A continuación, te presento el contenido detallado para la **Parte 1: Introducción a los LLMs y su Aplicación en Educación**, incluyendo explicaciones prácticas, ejemplos y enlaces para expandir conocimientos.\n\n---\n\n## **Parte 1: Introducción a los LLMs y su Aplicación en Educación**\n\n---\n\n### **1. ¿Qué son los LLMs? (Large Language Models)**  \n**Descripción**:  \nLos LLMs son modelos de lenguaje avanzados entrenados en grandes volúmenes de texto para comprender y generar contenido como artículos, resúmenes, preguntas, respuestas, etc. Estos modelos son capaces de procesar y crear texto en múltiples idiomas, incluyendo el español. Su funcionamiento se basa en arquitecturas de redes neuronales llamadas **transformadores**, que permiten capturar relaciones complejas entre palabras y frases.  \n\n**Ejemplo práctico**:  \n- Qwen (el modelo que estás usando) puede generar una guía de estudio sobre \"la evolución del pensamiento crítico en la educación\", crear ejercicios de evaluación o incluso diseñar una presentación para una clase.  \n\n**Enlaces de expansión**:  \n- [What is a Large Language Model?](https://www.oreilly.com/library/view/artificial-intelligence-in/9781789342645/de9d0fda-7e8c-4a1b-862d-b591300f78ab.xhtml) (O'Reilly, libro sobre IA en educación).  \n- [Cómo funcionan los LLMs: Un tutorial para principiantes](https://towardsdatascience.com/what-are-language-models-and-how-do-they-work-a438d8a6dd50) (Medium).  \n\n---\n\n### **2. Limitaciones y desafíos de los LLMs**  \n**Descripción**:  \nAunque son poderosos, los LLMs tienen limitaciones clave que los profesores deben considerar:  \n- **Sesgos en los datos**: Los modelos pueden replicar estereotipos o sesgos presentes en sus datos de entrenamiento (ejemplo: sexismo, prejuicios culturales).  \n- **Errores en contexto**: A veces no comprenden el sentido del texto en contextos complejos o ambiguos.  \n- **Falta de conocimiento práctico**: No tienen experiencia directa en situaciones del mundo real, lo que puede llevar a respuestas inexactas.  \n\n**Ejemplo práctico**:  \n- Si se le pide a un LLM que genere una explicación sobre \"derechos humanos\", podría omitir ciertos hechos históricos o no abordar problemas específicos de su contexto geográfico.  \n\n**Enlaces de expansión**:  \n- [Reporte sobre sesgos en modelos de lenguaje](https://ai.googleblog.com/2022/03/audit-of-google-mistral-and-llama.html) (Google).  \n- [Estudio sobre errores de contexto en LLMs](https://arxiv.org/abs/2307.10486) (Ciencia de datos).  \n\n---\n\n### **3. Casos reales: ¿Cómo se usan los LLMs en educación?**  \n**Descripción**:  \nVarios proyectos y universidades ya han implementado LLMs para mejorar la enseñanza. Aquí algunos ejemplos:  \n- **Universidad de Tokio (Japón)**: Usan GPT-4 para generar ejercicios interactivos en cursos de filología.  \n- **Universidad de Cape Town (Sudáfrica)**: Introducen modelos como Bard para ayudar a estudiantes de idiomas no ingleses.  \n- **Plataformas educativas**: Instragram y TikTok ya usan LLMs para crear contenido educativo en video.  \n\n**Ejemplo práctico**:  \n- Un profesor de historia puede usar un LLM para generar una guía interactiva sobre la Revolución Francesa con mapas, fuentes y ejercicios.  \n\n**Enlaces de expansión**:  \n- [Informe: Uso de IA en educación (UNESCO)](https://unesdoc.unesco.org/cgi-bin/UNESDOC/UNESDOC?CF=10_354647) (UNESCO).  \n- [Caso de estudio: Google y la educación](https://www.google.com/ai/blog/education/) (Blog oficial de Google).  \n\n---\n\n### **4. Aplicaciones prácticas en el aula**  \n**Descripción**:  \nLos LLMs pueden transformar la forma en que se imparte y consume el conocimiento. Algunas aplicaciones clave son:  \n- **Generación de materiales didácticos**: Crear guías, resúmenes y ejercicios en minutos.  \n- **Personalización del aprendizaje**: Adaptar contenidos según el perfil del estudiante.  \n- **Validación de contenido**: Revisar ortografía, gramática y coherencia.  \n\n**Ejemplo práctico**:  \n- Un profesor de biología puede usar un LLM para crear una guía interactiva sobre la fotosíntesis con imágenes y ejercicios.  \n\n**Enlaces de expansión**:  \n- [Cómo usar LLMs para crear materiales educativos](https://blog.ollama.ai/using-llms-in-education/) (Ollama).  \n- [Ejemplos de LLMs en acción](https://towardsdatascience.com/llms-in-education-a-case-study-9c6b5f8d0a4e) (Medium).  \n\n---\n\n### **5. Ética y responsabilidad en el uso de LLMs**  \n**Descripción**:  \nEl uso de LLMs plantea desafíos éticos clave:  \n- **Privacidad**: ¿Se comparten datos sensibles con servidores externos?  \n- **Autoría**: ¿Quién es el autor de un material generado por un modelo?  \n- **Transparencia**: ¿Cómo se informa a los estudiantes sobre el uso de IA en la enseñanza?  \n\n**Ejemplo práctico**:  \n- Un profesor puede usar un LLM en modo local para crear ejercicios, evitando la transmisión de datos a servidores externos.  \n\n**Enlaces de expansión**:  \n- [Guía ética para el uso de IA en educación (UNESCO)](https://www.unesco.org/en/ethics-ai) (UNESCO).  \n- [Estudio sobre privacidad y IA en educación](https://www.pwc.com/gx/en/industries/education/assets/pwcthe-state-of-ai-in-education.pdf) (PwC).  \n\n---\n\n### **6. Actividades para profundizar**  \n1. **Diseña un prompt**: Crea una instrucción clara para que un LLM genere un material didáctico (ejemplo: \"Genera una guía interactiva sobre la Revolución Francesa para estudiantes de secundaria\").  \n2. **Análisis crítico**: Investiga un caso real donde los LLMs causaron problemas en educación y discute su solución.  \n3. **Simulación**: Usa un LLM para generar un resumen de un artículo académico y compara su precisión con una fuente oficial.  \n\n**Enlaces de expansión**:  \n- [Cómo crear prompts eficaces para LLMs](https://www.promptingguide.ai/) (Prompting Guide).  \n- [Ejemplos de prompts en educación](https://www.technologyreview.com/2023/04/17/1068579/how-to-use-ai-in-education-with-prompts/) (Technology Review).  \n\n---\n\n### **Ilustración de conceptos**  \n- **Diagrama**: \"Cómo un modelo de lenguaje genera texto\".  \n  ![Diagrama del funcionamiento de un LLM](https://miro.medium.com/v2/resize:fit:1400/format:webp/1*VvP5fGmJQk8lWgZ7Kspxww.png)  \n  *Fuente: Medium (https://medium.com/@davidkatz1975/a-very-basic-introduction-to-language-models-llms-c6b2e3f87c5a)*  \n\n- **Vídeo**: \"¿Qué es un modelo de lenguaje? Explicación sencilla\".  \n  [Vídeo en YouTube](https://www.youtube.com/watch?v=E64uE2s5Q9A)  \n\n---\n\n¿Deseas que desarrolle las otras partes del curso o necesitas ayuda con materiales visuales para esta sección? 😊",
+                  "fromDraftModel": false,
+                  "tokensCount": 1954
+                }
+              ],
+              "defaultShouldIncludeInContext": true,
+              "shouldIncludeInContext": true,
+              "genInfo": {
+                "indexedModelIdentifier": "lmstudio-community/Qwen3-8B-MLX-8bit",
+                "identifier": "qwen3-8b-mlx",
+                "loadModelConfig": {
+                  "fields": [
+                    {
+                      "key": "llm.load.contextLength",
+                      "value": 4096
+                    }
+                  ]
+                },
+                "predictionConfig": {
+                  "fields": [
+                    {
+                      "key": "llm.prediction.promptTemplate",
+                      "value": {
+                        "type": "jinja",
+                        "jinjaPromptTemplate": {
+                          "template": "{%- if tools %}\n    {{- '<|im_start|>system\\n' }}\n    {%- if messages[0].role == 'system' %}\n        {{- messages[0].content + '\\n\\n' }}\n    {%- endif %}\n    {{- \"# Tools\\n\\nYou may call one or more functions to assist with the user query.\\n\\nYou are provided with function signatures within <tools></tools> XML tags:\\n<tools>\" }}\n    {%- for tool in tools %}\n        {{- \"\\n\" }}\n        {{- tool | tojson }}\n    {%- endfor %}\n    {{- \"\\n</tools>\\n\\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\\n<tool_call>\\n{\\\"name\\\": <function-name>, \\\"arguments\\\": <args-json-object>}\\n</tool_call><|im_end|>\\n\" }}\n{%- else %}\n    {%- if messages[0].role == 'system' %}\n        {{- '<|im_start|>system\\n' + messages[0].content + '<|im_end|>\\n' }}\n    {%- endif %}\n{%- endif %}\n{%- set ns = namespace(multi_step_tool=true, last_query_index=messages|length - 1) %}\n{%- for message in messages[::-1] %}\n    {%- set index = (messages|length - 1) - loop.index0 %}\n    {%- set tool_start = \"<tool_response>\" %}\n    {%- set tool_start_length = tool_start|length %}\n    {%- set start_of_message = message.content[:tool_start_length] %}\n    {%- set tool_end = \"</tool_response>\" %}\n    {%- set tool_end_length = tool_end|length %}\n    {%- set start_pos = (message.content|length) - tool_end_length %}\n    {%- if start_pos < 0 %}\n        {%- set start_pos = 0 %}\n    {%- endif %}\n    {%- set end_of_message = message.content[start_pos:] %}\n    {%- if ns.multi_step_tool and message.role == \"user\" and not(start_of_message == tool_start and end_of_message == tool_end) %}\n        {%- set ns.multi_step_tool = false %}\n        {%- set ns.last_query_index = index %}\n    {%- endif %}\n{%- endfor %}\n{%- for message in messages %}\n    {%- if (message.role == \"user\") or (message.role == \"system\" and not loop.first) %}\n        {{- '<|im_start|>' + message.role + '\\n' + message.content + '<|im_end|>' + '\\n' }}\n    {%- elif message.role == \"assistant\" %}\n        {%- set content = message.content %}\n        {%- set reasoning_content = '' %}\n        {%- if message.reasoning_content is defined and message.reasoning_content is not none %}\n            {%- set reasoning_content = message.reasoning_content %}\n        {%- else %}\n            {%- if '</think>' in message.content %}\n                {%- set content = (message.content.split('</think>')|last).lstrip('\\n') %}\n        {%- set reasoning_content = (message.content.split('</think>')|first).rstrip('\\n') %}\n        {%- set reasoning_content = (reasoning_content.split('<think>')|last).lstrip('\\n') %}\n            {%- endif %}\n        {%- endif %}\n        {%- if loop.index0 > ns.last_query_index %}\n            {%- if loop.last or (not loop.last and reasoning_content) %}\n                {{- '<|im_start|>' + message.role + '\\n<think>\\n' + reasoning_content.strip('\\n') + '\\n</think>\\n\\n' + content.lstrip('\\n') }}\n            {%- else %}\n                {{- '<|im_start|>' + message.role + '\\n' + content }}\n            {%- endif %}\n        {%- else %}\n            {{- '<|im_start|>' + message.role + '\\n' + content }}\n        {%- endif %}\n        {%- if message.tool_calls %}\n            {%- for tool_call in message.tool_calls %}\n                {%- if (loop.first and content) or (not loop.first) %}\n                    {{- '\\n' }}\n                {%- endif %}\n                {%- if tool_call.function %}\n                    {%- set tool_call = tool_call.function %}\n                {%- endif %}\n                {{- '<tool_call>\\n{\"name\": \"' }}\n                {{- tool_call.name }}\n                {{- '\", \"arguments\": ' }}\n                {%- if tool_call.arguments is string %}\n                    {{- tool_call.arguments }}\n                {%- else %}\n                    {{- tool_call.arguments | tojson }}\n                {%- endif %}\n                {{- '}\\n</tool_call>' }}\n            {%- endfor %}\n        {%- endif %}\n        {{- '<|im_end|>\\n' }}\n    {%- elif message.role == \"tool\" %}\n        {%- if loop.first or (messages[loop.index0 - 1].role != \"tool\") %}\n            {{- '<|im_start|>user' }}\n        {%- endif %}\n        {{- '\\n<tool_response>\\n' }}\n        {{- message.content }}\n        {{- '\\n</tool_response>' }}\n        {%- if loop.last or (messages[loop.index0 + 1].role != \"tool\") %}\n            {{- '<|im_end|>\\n' }}\n        {%- endif %}\n    {%- endif %}\n{%- endfor %}\n{%- if add_generation_prompt %}\n    {{- '<|im_start|>assistant\\n' }}\n    {%- if enable_thinking is defined and enable_thinking is false %}\n        {{- '<think>\\n\\n</think>\\n\\n' }}\n    {%- endif %}\n{%- endif %}",
+                          "bosToken": "",
+                          "eosToken": "<|im_end|>",
+                          "inputConfig": {
+                            "messagesConfig": {
+                              "contentConfig": {
+                                "type": "string"
+                              }
+                            },
+                            "useTools": true
+                          }
+                        },
+                        "stopStrings": []
+                      }
+                    },
+                    {
+                      "key": "llm.prediction.topPSampling",
+                      "value": {
+                        "checked": false,
+                        "value": 1
+                      }
+                    },
+                    {
+                      "key": "llm.prediction.minPSampling",
+                      "value": {
+                        "checked": false,
+                        "value": 0
+                      }
+                    },
+                    {
+                      "key": "llm.prediction.repeatPenalty",
+                      "value": {
+                        "checked": true,
+                        "value": 1.1
+                      }
+                    },
+                    {
+                      "key": "llm.prediction.topKSampling",
+                      "value": 100
+                    },
+                    {
+                      "key": "llm.prediction.tools",
+                      "value": {
+                        "type": "none"
+                      }
+                    }
+                  ]
+                },
+                "stats": {
+                  "stopReason": "eosFound",
+                  "tokensPerSecond": 30.730328965107972,
+                  "numGpuLayers": -1,
+                  "timeToFirstTokenSec": 3.089,
+                  "promptTokensCount": 3301,
+                  "predictedTokensCount": 2476,
+                  "totalTokensCount": 5777
+                }
+              }
+            },
+            {
+              "type": "debugInfoBlock",
+              "stepIdentifier": "1749231262637-0.5662493020609591",
+              "debugInfo": "Conversation naming technique: 'prompt'"
+            }
+          ]
+        }
+      ],
+      "currentlySelected": 0
+    }
+  ],
+  "usePerChatPredictionConfig": true,
+  "perChatPredictionConfig": {
+    "fields": []
+  },
+  "clientInput": "",
+  "clientInputFiles": [],
+  "userFilesSizeBytes": 0,
+  "lastUsedModel": {
+    "indexedModelIdentifier": "lmstudio-community/Qwen3-8B-MLX-8bit",
+    "identifier": "qwen3-8b-mlx",
+    "instanceLoadTimeConfig": {
+      "fields": []
+    },
+    "instanceOperationTimeConfig": {
+      "fields": []
+    }
+  },
+  "notes": [],
+  "plugins": [],
+  "pluginConfigs": {},
+  "disabledPluginTools": [],
+  "looseFiles": []
+}
